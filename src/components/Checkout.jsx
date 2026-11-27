@@ -4,6 +4,7 @@ import SiteLogo from './SiteLogo.jsx';
 import { apiUrl } from '../api.js';
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
+const orderContactPhone = '+12094232303';
 
 export function CheckoutSteps({ current }) {
   const steps = ['Shopping Cart', 'Checkout Details', 'Order Complete'];
@@ -85,7 +86,17 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
 
   if (stage === 'complete' && complete) {
     const orderCode = String(complete._id || '').slice(-8).toUpperCase();
-    return <main className="checkout-page"><div className="checkout-brand"><button onClick={() => { location.hash = ''; }}><SiteLogo className="checkout-logo" /></button></div><CheckoutSteps current={2}/><div className="order-complete order-code-complete"><div className="complete-icon">✓</div><span>ORDER PLACED SUCCESSFULLY</span><h1>Thank you for your order!</h1><p className="complete-email">Copy your order code and paste to livechat to proceed.</p><div className="order-code-box"><small>ORDER CODE</small><strong>{orderCode}</strong></div><button type="button" className="copy-order-code" onClick={() => copyOrderCode(orderCode)}>{copied ? <Check /> : <Copy />} {copied ? 'COPIED' : 'COPY ORDER CODE'}</button><p className="order-code-hint">Copy your order code and paste to livechat to proceed.</p><button type="button" onClick={() => { location.hash = ''; }}>CONTINUE SHOPPING</button></div></main>;
+    const items = (complete.items || []).map((item) => `${item.name} x${item.quantity || 1}`).join(', ');
+    const orderMessage = [
+      'Hello, I placed an order with Bowlers Guide.',
+      `Order code: ${orderCode}`,
+      items && `Items: ${items}`,
+      `Total: ${money(complete.total)}`,
+      'Please confirm my order and payment details.',
+    ].filter(Boolean).join('\n');
+    const whatsappUrl = `https://wa.me/${orderContactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(orderMessage)}`;
+    const smsUrl = `sms:${orderContactPhone}?body=${encodeURIComponent(orderMessage)}`;
+    return <main className="checkout-page"><div className="checkout-brand"><button onClick={() => { location.hash = ''; }}><SiteLogo className="checkout-logo" /></button></div><CheckoutSteps current={2}/><div className="order-complete order-code-complete"><div className="complete-icon">✓</div><span>ORDER PLACED SUCCESSFULLY</span><h1>Thank you for your order!</h1><p className="complete-email">Your order is saved. Choose how you’d like to contact us to confirm it.</p><div className="order-code-box"><small>ORDER CODE</small><strong>{orderCode}</strong></div><div className="order-message-actions"><a className="order-message-whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer">Continue with WhatsApp</a><a className="order-message-sms" href={smsUrl}>Text us</a></div><p className="order-code-hint">Your order code and summary are ready in the message. Review and send it to complete your request.</p><button type="button" className="copy-order-code" onClick={() => copyOrderCode(orderCode)}>{copied ? <Check /> : <Copy />} {copied ? 'COPIED' : 'COPY ORDER CODE'}</button><button type="button" onClick={() => { location.hash = ''; }}>CONTINUE SHOPPING</button></div></main>;
   }
   const shippingLabel = !checkoutItems.length ? 'FREE' : (shippingReady ? (shippingCost ? money(shippingCost) : 'FREE') : 'Calculated after shipping address');
   const orderSummary = (

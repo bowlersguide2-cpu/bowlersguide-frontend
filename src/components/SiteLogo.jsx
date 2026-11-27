@@ -1,5 +1,5 @@
 import React from 'react';
 
-export default function SiteLogo({ className = '', alt = 'BowlersX' }) {
-  return <img className={`site-logo ${className}`} src="/snapshots/logo/logo.jpeg" alt={alt} />;
+export default function SiteLogo({ className = '', alt = 'Bowlers Guide' }) {
+  return <img className={`site-logo ${className}`} src="/bowlers-guide-logo.png" alt={alt} />;
 }

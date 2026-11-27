@@ -273,3 +273,5 @@ footer a:hover{text-decoration:underline}
 @media(max-width:700px){.help-page h1{font-size:38px}.help-page{padding:20px 14px 40px}}
 
 .footer-subhead{margin:16px 0 8px;font-size:12px;letter-spacing:.08em}
+.catalog-load-more{display:block;min-height:44px;margin:24px auto 0;padding:0 28px;border:1px solid #111;border-radius:4px;background:#fff;color:#111;font-size:12px;font-weight:800;cursor:pointer}
+.catalog-load-more:hover{background:#111;color:#fff}

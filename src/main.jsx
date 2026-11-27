@@ -1,4 +1,4 @@
-// Production entrypoint - BowlersX storefront and admin.
+// Production entrypoint - Bowlers Guide storefront and admin.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';

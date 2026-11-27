@@ -29,7 +29,7 @@ function Login({ onLogin }) {
     try { const data = await api('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) }); onLogin(data.token); }
     catch (err) { setError(err.message); }
   }
-  return <div className="admin-login"><form onSubmit={submit}><SiteLogo className="login-logo" /><h1>BowlerX Admin</h1><p>Sign in to manage the store.</p>{error && <div className="form-error">{error}</div>}<label>Username<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label><label>Password<input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label><button type="submit">SIGN IN</button></form></div>;
+  return <div className="admin-login"><form onSubmit={submit}><SiteLogo className="login-logo" /><h1>Bowlers Guide Admin</h1><p>Sign in to manage the store.</p>{error && <div className="form-error">{error}</div>}<label>Username<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></label><label>Password<input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label><button type="submit">SIGN IN</button></form></div>;
 }
 
 function LegacyProductForm({ product, brands, categories, token, onSaved, onClose }) {
@@ -266,12 +266,12 @@ export default function Admin() {
 
   return (
     <div className={`admin ${menuOpen ? 'menu-open' : ''}`}>
-      <div className="mobile-admin-bar"><button className="mobile-menu-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>☰</button><div><span>BOWLERSX</span><b>/</b><strong>{mobileBarTitle}</strong></div><span className="mobile-owner-label">Store owner</span><button className="mobile-signout" type="button" onClick={logout}>Sign out <span>↗</span></button></div>
+      <div className="mobile-admin-bar"><button className="mobile-menu-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>☰</button><div><span>BOWLERS GUIDE</span><b>/</b><strong>{mobileBarTitle}</strong></div><span className="mobile-owner-label">Store owner</span><button className="mobile-signout" type="button" onClick={logout}>Sign out <span>↗</span></button></div>
       {menuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-      <div className="wp-admin-bar"><button onClick={() => { location.hash = ''; }}>◉ BowlerX</button><button onClick={() => { location.hash = ''; }}>View Store</button><button className="wp-user">Howdy, Admin ▾</button></div>
+      <div className="wp-admin-bar"><button onClick={() => { location.hash = ''; }}>◉ Bowlers Guide</button><button onClick={() => { location.hash = ''; }}>View Store</button><button className="wp-user">Howdy, Admin ▾</button></div>
       <aside>
         <button className="mobile-menu-close" aria-label="Close navigation" onClick={() => setMenuOpen(false)}>×</button>
-        <button className="brand admin-brand" onClick={() => { location.hash = ''; }}><SiteLogo className="sidebar-logo" /><strong>BOWLERX<small>ADMIN</small></strong></button>
+        <button className="brand admin-brand" onClick={() => { location.hash = ''; }}><SiteLogo className="sidebar-logo" /><strong>BOWLERS GUIDE<small>ADMIN</small></strong></button>
         <nav>{navigationGroups.map((group) => <div className="nav-group" key={group.title}><span className="nav-group-label">{group.title}</span>{group.sections.map(([name, Icon]) => <button key={name} className={active === name ? 'active' : ''} onClick={() => { setActive(name); setMenuOpen(false); }}><Icon /> <span>{name}</span>{name === 'Orders' && stats.orderCount > 0 && <b className="mobile-nav-badge">{stats.orderCount}</b>}</button>)}</div>)}</nav>
         <div className="sidebar-account-label">ACCOUNT</div>
         <button className="logout-button" onClick={logout}><LogOut /> <span>Sign out</span></button>
@@ -366,7 +366,7 @@ function HomepageManager({ active, token }) {
 }
 
 function WebsiteSettings({ token }) {
-  const [form,setForm]=useState({storeName:'BOWLERX',phone:'',email:'',address:'',currency:'USD',announcement:'',footerText:'',facebookUrl:'',instagramUrl:'',youtubeUrl:''});
+  const [form,setForm]=useState({storeName:'Bowlers Guide',phone:'',email:'',address:'',currency:'USD',announcement:'',footerText:'',facebookUrl:'',instagramUrl:'',youtubeUrl:''});
   const [saved,setSaved]=useState(false);
   useEffect(()=>{fetch(apiUrl('/api/admin/settings'),{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.ok?r.json():{}).then(data=>setForm((current)=>({...current,...data}))).catch(()=>{});},[token]);
   async function save(event){event.preventDefault();await api('/api/admin/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)},token);setSaved(true);setTimeout(()=>setSaved(false),2000);}

@@ -287,7 +287,7 @@ export default function OrderChat({ order, conversationToken, adminToken, onClos
   }
 
   const canSend = Boolean(message.trim() && !sending && authToken);
-  const typingLabel = typingRole ? (typingRole === 'admin' ? 'BowlersX Support is typing…' : 'Customer is typing…') : '';
+  const typingLabel = typingRole ? (typingRole === 'admin' ? 'Bowlers Guide Support is typing…' : 'Customer is typing…') : '';
 
   const shipping = order?.shippingAddress || {};
   const customerName = [shipping.firstName, shipping.lastName].filter(Boolean).join(' ').trim() || order?.customer || '';
@@ -306,7 +306,7 @@ export default function OrderChat({ order, conversationToken, adminToken, onClos
           <div>
             <h2>{isAdmin ? `Order #${String(order?._id || '').slice(-8).toUpperCase()}` : 'Order chat'}</h2>
             <p>
-              {isAdmin ? `${order?.customer || 'Customer'} · ${order?.status || 'Order'}` : 'Chat with BowlersX Support about your order'}
+              {isAdmin ? `${order?.customer || 'Customer'} · ${order?.status || 'Order'}` : 'Chat with Bowlers Guide Support about your order'}
               {' · '}
               <span className={`order-chat-connection ${connected ? 'is-connected' : 'is-disconnected'}`}>{connected ? 'Live' : 'Reconnecting'}</span>
             </p>
@@ -346,7 +346,7 @@ export default function OrderChat({ order, conversationToken, adminToken, onClos
           <p className="order-chat-empty-order">Your order details will appear here once available.</p>
         )}
         <div className="order-chat-total"><span>Total</span><b>{money(order?.total)}</b></div>
-        <p className="order-chat-support-note">You can reply here anytime. {isAdmin ? 'Customer replies appear live in this conversation.' : 'BowlersX Support will respond in this chat.'}</p>
+        <p className="order-chat-support-note">You can reply here anytime. {isAdmin ? 'Customer replies appear live in this conversation.' : 'Bowlers Guide Support will respond in this chat.'}</p>
       </div>
 
       <div className="order-chat-messages" role="log" aria-live="polite" aria-label="Messages">
@@ -356,7 +356,7 @@ export default function OrderChat({ order, conversationToken, adminToken, onClos
         {messages.map((item, index) => {
           const senderRole = item.senderRole || item.sender;
           const ownMessage = isAdmin ? senderRole === 'admin' : senderRole === 'customer';
-          const author = ownMessage ? 'You' : isAdmin ? 'Customer' : 'BowlersX Support';
+          const author = ownMessage ? 'You' : isAdmin ? 'Customer' : 'Bowlers Guide Support';
           const text = item.text || item.message || '';
           return (
             <article className={`order-chat-message ${ownMessage ? 'is-own' : ''}`} key={item._id || item.clientMessageId || `${item.createdAt}-${index}`}>
@@ -379,7 +379,7 @@ export default function OrderChat({ order, conversationToken, adminToken, onClos
           value={message}
           maxLength={1000}
           rows={2}
-          placeholder={isAdmin ? 'Reply to customer… (Enter to send, Shift+Enter for a new line)' : 'Write a message to BowlersX Support… (Enter to send, Shift+Enter for a new line)'}
+          placeholder={isAdmin ? 'Reply to customer… (Enter to send, Shift+Enter for a new line)' : 'Write a message to Bowlers Guide Support… (Enter to send, Shift+Enter for a new line)'}
           onChange={(event) => { setMessage(event.target.value); emitTyping(); }}
           onKeyDown={onComposeKeyDown}
         />

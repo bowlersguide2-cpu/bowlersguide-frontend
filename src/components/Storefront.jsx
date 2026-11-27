@@ -16,14 +16,9 @@ export function productWeightOptions(product) {
   return isBowlingBall(product) ? bowlingBallWeights : product.weightOptions || [];
 }
 
-function Header({ cart, onSearch, search, settings }) {
+function Header({ cart, onSearch, search }) {
   const [open, setOpen] = useState(false);
   return <div className="site-header-sticky">
-    {(settings.phone || settings.email || settings.address) && <div className="store-contact-bar">
-      {settings.phone && <a href={`tel:${settings.phone.replace(/[^\d+]/g, '')}`}><Phone/> {settings.phone}</a>}
-      {settings.email && <a href={`mailto:${settings.email}`}><Mail/> {settings.email}</a>}
-      {settings.address && <span><MapPin/> {settings.address}</span>}
-    </div>}
     <header className="bowling-nav">
       <button className="brand" onClick={() => { location.hash = ''; }}><SiteLogo className="header-logo" /></button>
       <button className="menu-trigger" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}<span>MENU</span></button>
@@ -159,9 +154,15 @@ export function ProductInfoModal({ productId, onClose }) {
   </div>;
 }
 
-function CatalogSection({ title, eyebrow, products, setCart, sale, showViewAll = true, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onMoreInfo }) {
+function CatalogSection({ title, eyebrow, products, setCart, sale, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onMoreInfo }) {
+  const [visibleCount, setVisibleCount] = useState(10);
+  useEffect(() => setVisibleCount(10), [products]);
   if (!products?.length) return null;
-  return <section className="catalog"><div className="section-title"><div><span>{eyebrow}</span><h2>{title}</h2></div>{showViewAll && <button>VIEW ALL <ChevronRight/></button>}</div><div className="product-grid">{products.map((product) => <ProductCard key={product._id} product={product} sale={sale} add={() => setCart((value) => value + 1)} quickBuyItem={quickBuySelection[product._id]} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={onMoreInfo} />)}</div></section>;
+  return <section className="catalog">
+    <div className="section-title"><div><span>{eyebrow}</span><h2>{title}</h2></div></div>
+    <div className="product-grid">{products.slice(0, visibleCount).map((product) => <ProductCard key={product._id} product={product} sale={sale} add={() => setCart((value) => value + 1)} quickBuyItem={quickBuySelection[product._id]} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={onMoreInfo} />)}</div>
+    {visibleCount < products.length && <button type="button" className="catalog-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 10, products.length))}>SHOW MORE</button>}
+  </section>;
 }
 
 export default function Storefront({ setCart, cartCount, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onQuickBuy, onClearQuickBuy }) {
@@ -197,11 +198,11 @@ export default function Storefront({ setCart, cartCount, quickBuySelection, onQu
   ];
   const heroEnabled = homeSection('hero')?.enabled !== false;
 
-  return <><Header cart={cartCount} onSearch={setSearch} search={search} settings={settings} /><main>
+  return <><Header cart={cartCount} onSearch={setSearch} search={search} /><main>
     {heroEnabled && <section className="hero"><div className="hero-copy"><span>NEW SEASON COLLECTION</span><h1>{slides[slide].title}</h1><p>{slides[slide].subtitle}</p><button onClick={() => { if (slides[slide].buttonUrl) location.hash = slides[slide].buttonUrl; }}>{slides[slide].buttonText || 'SHOP NOW'} <ChevronRight/></button></div>{slides[slide].imageUrl ? <div className="hero-orbit"><img className="hero-banner-image" src={slides[slide].imageUrl} alt={slides[slide].title}/></div> : <div className="hero-orbit"><div className="giant-ball"><div className="ball-holes"><i/><i/><i/></div></div></div>}<button className="slider prev" onClick={() => setSlide(slide ? 0 : 1)}><ChevronLeft/></button><button className="slider next" onClick={() => setSlide(slide ? 0 : 1)}><ChevronRight/></button></section>}
     <section className="trust"><span><Truck/> FAST, INSURED SHIPPING</span><span><ShieldCheck/> 100% FACTORY FIRST QUALITY</span><span><Star/> PBA & PWBA TRUSTED</span></section>
-    {search && <CatalogSection title="Search results" eyebrow="STORE SEARCH" products={searchResults} setCart={setCart} showViewAll={false} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
-    {!search && <CatalogSection title="SHOP ALL PRODUCTS" eyebrow="ALL PUBLISHED PRODUCTS" products={catalog} setCart={setCart} showViewAll={false} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
+    {search && <CatalogSection title="Search results" eyebrow="STORE SEARCH" products={searchResults} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
+    {!search && <CatalogSection title="SHOP ALL PRODUCTS" eyebrow="ALL PUBLISHED PRODUCTS" products={catalog} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
     {homeSection('categories')?.enabled !== false && data.categories.length > 0 && <section className="catalog category-section"><div className="section-title"><div><span>{homeSection('categories')?.subtitle || 'EXPLORE THE PRO SHOP'}</span><h2>{homeSection('categories')?.title || 'SHOP BY CATEGORY'}</h2></div></div><div className="category-grid">{data.categories.filter((category) => !category.parent).map((category) => <button key={category._id} onClick={() => { location.hash = `#category/${encodeURIComponent(category.name)}`; }}><div>{category.imageUrl ? <img src={category.imageUrl} alt=""/> : <span>{category.name.slice(0,1)}</span>}</div><strong>{category.name}</strong></button>)}</div></section>}
     {homeSection('newArrivals')?.enabled !== false && <CatalogSection title={homeSection('newArrivals')?.title || 'NEW ARRIVALS'} eyebrow={homeSection('newArrivals')?.subtitle || 'JUST LANDED'} products={data.newArrivals} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
     {homeSection('featured')?.enabled !== false && <CatalogSection title={homeSection('featured')?.title || 'FEATURED BOWLING BALLS'} eyebrow="PRO SHOP PICKS" products={data.featured.length ? data.featured : data.balls} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
@@ -232,7 +233,7 @@ function Footer({ settings }) {
     </div>
     <div>
       <h4>ABOUT US</h4>
-      <p>BowlersX Pro Shop is your trusted source for quality bowling balls, shoes, bags, and accessories.</p>
+      <p>Bowlers Guide is your trusted source for quality bowling balls, shoes, bags, and accessories.</p>
       <p>We are committed to providing 100% factory first quality products for every bowler.</p>
     </div>
     <div>
@@ -245,7 +246,7 @@ function Footer({ settings }) {
       <p className="footer-shipping-note"><Truck /> Free shipping in USA</p>
       <div className="social"><a href="https://www.facebook.com" target="_blank" rel="noreferrer">FB</a><a href="https://www.instagram.com" target="_blank" rel="noreferrer">IG</a><a href="https://www.youtube.com" target="_blank" rel="noreferrer">YT</a></div>
     </div>
-    <div className="copyright">© 2026 BOWLER X PRO SHOP, LLC · ALL RIGHTS RESERVED</div>
+    <div className="copyright">© 2026 BOWLERS GUIDE · ALL RIGHTS RESERVED</div>
   </footer>;
 }
 
@@ -271,7 +272,7 @@ export function HelpPage({ topic }) {
     },
     returns: {
       title: 'Returns & Exchanges',
-      intro: 'We want you to be confident in every purchase from BowlersX.',
+      intro: 'We want you to be confident in every purchase from Bowlers Guide.',
       items: [
         'If you need help with a return or exchange, contact our team with your order code and details about the item.',
         'Products should be in their original condition unless there is a defect or fulfillment issue.',
@@ -306,7 +307,7 @@ export function HelpPage({ topic }) {
     <main className="help-page">
       <div className="help-page-shell">
         <button className="back-button" onClick={() => { location.hash = ''; }}>← Back to store</button>
-        <span className="help-page-eyebrow">BOWLERSX HELP</span>
+        <span className="help-page-eyebrow">BOWLERS GUIDE HELP</span>
         <h1>{page.title}</h1>
         <p className="help-page-intro">{page.intro}</p>
         <div className="help-page-card">
