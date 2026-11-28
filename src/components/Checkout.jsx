@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ChevronRight, ShoppingCart, Trash2, Truck, ShieldCheck, Copy, Check } from 'lucide-react';
 import SiteLogo from './SiteLogo.jsx';
 import { apiUrl } from '../api.js';
@@ -15,10 +15,13 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
   const isDirectCheckout = directItems !== null;
   const checkoutItems = isDirectCheckout ? directItems : cartItems;
   const [complete, setComplete] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
+  const [contactMethod, setContactMethod] = useState('');
   const [stage, setStage] = useState(isDirectCheckout ? 'details' : 'cart');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const orderSubmissionLock = useRef(false);
   const [form, setForm] = useState({
     email:'', firstName:'', lastName:'', company:'', address:'', apartment:'', city:'', state:'', zip:'', country:'United States', phone:'', paymentMethod:'', saveAddress:false,
   });
@@ -36,34 +39,67 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
     setCart((count) => Math.max(0, count - Number(cartItems[index]?.quantity || 1)));
   }
 
-  async function submitOrder(event) {
-    event.preventEvent?.();
+  function submitOrder(event) {
     event.preventDefault();
-    setSubmitting(true); setError('');
-    const customerName = `${form.firstName} ${form.lastName}`.trim();
+    setError('');
+    setPendingOrder({
+      customer: `${form.firstName} ${form.lastName}`.trim(),
+      email: form.email,
+      phone: form.phone,
+      shippingAddress: { firstName:form.firstName, lastName:form.lastName, company:form.company, address:form.address, apartment:form.apartment, city:form.city, state:form.state, zip:form.zip, country:form.country },
+      paymentMethod: form.paymentMethod,
+      items: checkoutItems.map((item) => ({ product: item.productId, name: item.name, quantity:item.quantity, price:item.price, weight:item.weight || '' })),
+      total,
+    });
+    setStage('contact');
+  }
+
+  async function proceedWithContact(method) {
+    if (!pendingOrder || orderSubmissionLock.current) return;
+    const contactWindow = window.open('about:blank', '_blank');
+    if (!contactWindow) {
+      setError('Allow pop-ups for this site to continue to WhatsApp or Text.');
+      return;
+    }
+    contactWindow.opener = null;
+    orderSubmissionLock.current = true;
+    setSubmitting(true);
+    setError('');
+    let orderSaved = false;
     try {
       const response = await fetch(apiUrl('/api/orders'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer: customerName,
-          email: form.email,
-          phone: form.phone,
-          shippingAddress: { firstName:form.firstName, lastName:form.lastName, company:form.company, address:form.address, apartment:form.apartment, city:form.city, state:form.state, zip:form.zip, country:form.country },
-          paymentMethod: form.paymentMethod,
-          items: checkoutItems.map((item) => ({ product: item.productId, name: item.name, quantity:item.quantity, price:item.price, weight:item.weight || '' })),
-          total,
-        }),
+        body: JSON.stringify(pendingOrder),
       });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Unable to place order');
       const { chatToken = '', ...order } = await response.json();
+      orderSaved = true;
       try { sessionStorage.removeItem('bowlerx-active-order-chat'); } catch {}
       setComplete(order);
+      setContactMethod(method);
+      setPendingOrder(null);
       if (isDirectCheckout) setDirectItems(null);
       else { setCartItems([]); setCart(0); }
       setStage('complete');
+      const orderCode = String(order._id || '').slice(-8).toUpperCase();
+      const items = (order.items || []).map((item) => `${item.name} x${item.quantity || 1}`).join(', ');
+      const orderMessage = [
+        'Hello, I placed an order with Bowlers Guide.',
+        `Order code: ${orderCode}`,
+        items && `Items: ${items}`,
+        `Total: ${money(order.total)}`,
+        'Please confirm my order and payment details.',
+      ].filter(Boolean).join('\n');
+      const whatsappUrl = `https://wa.me/${orderContactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(orderMessage)}`;
+      const smsUrl = `sms:${orderContactPhone}?body=${encodeURIComponent(orderMessage)}`;
+      contactWindow.location.href = method === 'whatsapp' ? whatsappUrl : smsUrl;
     } catch (err) { setError(err.message); }
-    finally { setSubmitting(false); }
+    finally {
+      if (!orderSaved && contactWindow && !contactWindow.closed) contactWindow.close();
+      orderSubmissionLock.current = false;
+      setSubmitting(false);
+    }
   }
 
   async function copyOrderCode(code) {
@@ -96,7 +132,26 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
     ].filter(Boolean).join('\n');
     const whatsappUrl = `https://wa.me/${orderContactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(orderMessage)}`;
     const smsUrl = `sms:${orderContactPhone}?body=${encodeURIComponent(orderMessage)}`;
-    return <main className="checkout-page"><div className="checkout-brand"><button onClick={() => { location.hash = ''; }}><SiteLogo className="checkout-logo" /></button></div><CheckoutSteps current={2}/><div className="order-complete order-code-complete"><div className="complete-icon">✓</div><span>ORDER PLACED SUCCESSFULLY</span><h1>Thank you for your order!</h1><p className="complete-email">Your order is saved. Choose how you’d like to contact us to confirm it.</p><div className="order-code-box"><small>ORDER CODE</small><strong>{orderCode}</strong></div><div className="order-message-actions"><a className="order-message-whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer">Continue with WhatsApp</a><a className="order-message-sms" href={smsUrl}>Text us</a></div><p className="order-code-hint">Your order code and summary are ready in the message. Review and send it to complete your request.</p><button type="button" className="copy-order-code" onClick={() => copyOrderCode(orderCode)}>{copied ? <Check /> : <Copy />} {copied ? 'COPIED' : 'COPY ORDER CODE'}</button><button type="button" onClick={() => { location.hash = ''; }}>CONTINUE SHOPPING</button></div></main>;
+    const contactName = contactMethod === 'whatsapp' ? 'WhatsApp' : 'Text';
+    return <main className="checkout-page"><div className="checkout-brand"><button onClick={() => { location.hash = ''; }}><SiteLogo className="checkout-logo" /></button></div><CheckoutSteps current={2}/><div className="order-complete order-code-complete"><div className="complete-icon">✓</div><span>ORDER PLACED SUCCESSFULLY</span><h1>Thank you for your order!</h1><p className="complete-email">Your order is saved. We opened {contactName} with your order details; review and send the message to confirm it.</p><div className="order-code-box"><small>ORDER CODE</small><strong>{orderCode}</strong></div><div className="order-message-actions"><a className="order-message-whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer">Open WhatsApp</a><a className="order-message-sms" href={smsUrl}>Open text message</a></div><p className="order-code-hint">Your order code and summary are ready in the message. Review and send it to complete your request.</p><button type="button" className="copy-order-code" onClick={() => copyOrderCode(orderCode)}>{copied ? <Check /> : <Copy />} {copied ? 'COPIED' : 'COPY ORDER CODE'}</button><button type="button" onClick={() => { location.hash = ''; }}>CONTINUE SHOPPING</button></div></main>;
+  }
+  if (stage === 'contact' && pendingOrder) {
+    return <main className="checkout-page">
+      <div className="checkout-brand"><button type="button" onClick={() => { location.hash = ''; }}><SiteLogo className="checkout-logo" /></button></div>
+      <CheckoutSteps current={1}/>
+      <div className="order-complete order-code-complete">
+        <span>ONE LAST STEP</span>
+        <h1>Choose how to confirm your order</h1>
+        <p className="complete-email">Your order will be saved when you continue with WhatsApp or Text.</p>
+        <div className="order-code-box"><small>ORDER TOTAL</small><strong>{money(pendingOrder.total)}</strong></div>
+        {error && <div className="checkout-error" role="alert">{error}</div>}
+        <div className="order-message-actions">
+          <button type="button" className="order-message-whatsapp" disabled={submitting} onClick={() => proceedWithContact('whatsapp')}>{submitting ? 'SAVING ORDER...' : 'Continue with WhatsApp'}</button>
+          <button type="button" className="order-message-sms" disabled={submitting} onClick={() => proceedWithContact('sms')}>{submitting ? 'SAVING ORDER...' : 'Continue with Text'}</button>
+        </div>
+        <button type="button" onClick={() => { setError(''); setStage('details'); }}>BACK TO CHECKOUT</button>
+      </div>
+    </main>;
   }
   const shippingLabel = !checkoutItems.length ? 'FREE' : (shippingReady ? (shippingCost ? money(shippingCost) : 'FREE') : 'Calculated after shipping address');
   const orderSummary = (
@@ -115,7 +170,7 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
       </div>
       <div className="checkout-form checkout-form-block checkout-payment-block">
         <div className="checkout-section"><div className="checkout-heading"><span>3</span><h2>Payment method</h2></div><label>Select payment method<select required value={form.paymentMethod} onChange={(e)=>update('paymentMethod',e.target.value)}><option value="" disabled>Select payment method</option><option value="paypal">PayPal</option><option value="cashapp">Cash App</option><option value="chime">Chime</option><option value="zelle">Zelle</option></select></label><div className="checkout-payment-note"><ShieldCheck/><p><b>Payment is arranged after order confirmation.</b><br/>Our team will contact you using the details above to confirm your order and arrange payment via your selected method.</p></div></div>
-        <button className="place-order-button" type="submit" disabled={submitting || !checkoutItems.length}>{submitting?'PLACING ORDER...':'PLACE ORDER'}</button>
+        <button className="place-order-button" type="submit" disabled={submitting || !checkoutItems.length}>CONTINUE TO CONTACT</button>
       </div>
     </form></main>;
   }

@@ -144,7 +144,8 @@
 .copy-order-code svg{width:16px;height:16px}
 .order-code-hint{margin:14px 0 18px;color:#374151;font-size:14px;font-weight:600}
 .order-message-actions{display:grid;gap:10px;max-width:360px;margin:18px auto 0}
-.order-message-actions a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:4px;padding:0 18px;color:#fff;font-size:12px;font-weight:800;text-decoration:none}
+.order-message-actions a,.order-message-actions button{display:flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:4px;padding:0 18px;color:#fff;font-family:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.order-message-actions button:disabled{cursor:wait;opacity:.65}
 .order-message-whatsapp{background:#128c4a}
 .order-message-sms{background:#111827}
 @media(max-width:600px){.order-code-box strong{font-size:28px}}
