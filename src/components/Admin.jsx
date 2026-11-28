@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LayoutDashboard, Boxes, CircleDot, Package, Tag, Layers, ShoppingBag, Users, Warehouse, House, Settings, Search, Plus, Edit3, Trash2, LogOut, X, Upload } from 'lucide-react';
+import { LayoutDashboard, Boxes, CircleDot, Package, Tag, Layers, ShoppingBag, Users, Warehouse, House, Settings, Search, Plus, Edit3, Trash2, LogOut, X, Upload, MessageSquare } from 'lucide-react';
 import SiteLogo from './SiteLogo.jsx';
 import { apiUrl } from '../api.js';
+import { DEFAULT_ABOUT_CONTENT } from '../aboutContent.js';
 
 const sections = [
   ['Dashboard Overview', LayoutDashboard], ['All Products', Boxes], ['Bowling Balls', CircleDot],
   ['Bowling Shoes', ShoppingBag], ['Bowling Bags', Package], ['Accessories', ShoppingBag],
-  ['New Arrivals', Tag], ['Brands', Tag], ['Categories', Layers], ['Orders', Package], ['Customers', Users],
+  ['New Arrivals', Tag], ['Brands', Tag], ['Categories', Layers], ['Orders', Package], ['Customers', Users], ['Customer Reviews', MessageSquare],
   ['Inventory', Warehouse], ['Homepage Management', House], ['Website Settings', Settings],
 ];
 const navigationGroups = [
@@ -172,6 +173,8 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
   const [ordersError, setOrdersError] = useState('');
+  const [orderActionError, setOrderActionError] = useState('');
+  const [orderEditing, setOrderEditing] = useState(null);
   const [dashboardError, setDashboardError] = useState('');
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
@@ -279,6 +282,19 @@ export default function Admin() {
     await api(`/api/admin/products/${product._id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [key]: !product[key] }) }, token); await load();
   }
 
+  async function deleteOrder(order) {
+    const orderNumber = String(order._id).slice(-8).toUpperCase();
+    if (!window.confirm(`Permanently delete order #${orderNumber} and its customer chat messages? This cannot be undone.`)) return;
+    try {
+      await api(`/api/admin/orders/${order._id}`, { method: 'DELETE' }, token);
+      setOrders((current) => current.filter((item) => item._id !== order._id));
+      setStats((current) => ({ ...current, orderCount: Math.max(0, (current.orderCount || 0) - 1) }));
+      setOrderActionError('');
+    } catch (error) {
+      setOrderActionError(error.message || 'Could not delete the order.');
+    }
+  }
+
   const mobileBarTitle = active === 'Dashboard Overview' ? 'DASHBOARD' : active.toUpperCase();
   const sidebarStatus = systemStatus.mongoDb ? 'Database connected' : 'Database disconnected';
 
@@ -306,14 +322,82 @@ export default function Admin() {
 
   {active === 'Brands' && <ManagementList title="Brands" items={brands} token={token} type="brands" onRefresh={load} />}
   {active === 'Categories' && <ManagementList title="Categories" items={categories} token={token} type="categories" onRefresh={load} />}
-  {active === 'Orders' && <>{ordersError && <p className="order-chat-error" role="alert">Could not refresh orders: {ordersError}</p>}<div className="admin-table"><table><thead><tr><th>Order Code</th><th>Customer / delivery</th><th>Total / payment</th><th>Status</th><th>Date</th></tr></thead><tbody>{orders.map((order) => <tr key={order._id}><td><strong>#{String(order._id).slice(-8).toUpperCase()}</strong><small>{String(order._id)}</small></td><td><strong>{order.customer}</strong><small>{order.email}</small>{order.phone && <small>{order.phone}</small>}<small>{[order.shippingAddress?.address, order.shippingAddress?.apartment, order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.zip, order.shippingAddress?.country].filter(Boolean).join(', ')}</small></td><td>${Number(order.total).toFixed(2)}<small>Contact customer to arrange payment</small></td><td><select value={order.status} onChange={async (e) => { await api(`/api/admin/orders/${order._id}/status`, { method: 'PATCH', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ status:e.target.value }) }, token); await load(); }}><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></td><td>{new Date(order.createdAt).toLocaleDateString()}</td></tr>)}</tbody></table>{orders.length === 0 && <div className="empty-state">No orders yet</div>}</div></>}
+  {active === 'Orders' && <>{ordersError && <p className="order-chat-error" role="alert">Could not refresh orders: {ordersError}</p>}{orderActionError && <p className="order-chat-error" role="alert">{orderActionError}</p>}<div className="admin-table orders-admin-table"><table><thead><tr><th>Order Code</th><th>Customer / delivery</th><th>Items</th><th>Total / payment</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>{orders.map((order) => <tr key={order._id}><td><strong>#{String(order._id).slice(-8).toUpperCase()}</strong><small>{String(order._id)}</small></td><td><strong>{order.customer}</strong><small>{order.email}</small>{order.phone && <small>{order.phone}</small>}<small>{[order.shippingAddress?.address, order.shippingAddress?.apartment, order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.zip, order.shippingAddress?.country].filter(Boolean).join(', ')}</small></td><td>{order.items?.length ? order.items.map((item, index) => <small key={`${item.product || item.name}-${index}`}>{item.name || 'Item'} × {item.quantity} · ${Number(item.price || 0).toFixed(2)} each</small>) : <small>No items saved</small>}</td><td>${Number(order.total).toFixed(2)}<small>Payment: {order.paymentMethod || 'manual'}</small></td><td><select value={order.status} onChange={async (e) => { try { await api(`/api/admin/orders/${order._id}/status`, { method: 'PATCH', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ status:e.target.value }) }, token); await load(); } catch (error) { setOrderActionError(error.message || 'Could not update order status.'); } }}><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></td><td>{new Date(order.createdAt).toLocaleDateString()}</td><td><div className="row-actions"><button type="button" title="Edit order" aria-label="Edit order" onClick={() => { setOrderActionError(''); setOrderEditing(order); }}><Edit3 /></button><button type="button" title="Delete order" aria-label="Delete order" onClick={() => deleteOrder(order)}><Trash2 /></button></div></td></tr>)}</tbody></table>{orders.length === 0 && <div className="empty-state">No orders yet</div>}</div></>}
   {active === 'Customers' && <div className="admin-table"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>{customers.map((customer) => <tr key={customer._id}><td>{customer.name}</td><td>{customer.email}</td><td>{customer.phone || '—'}</td><td>{customer.active ? 'Active' : 'Inactive'}</td></tr>)}</tbody></table>{customers.length === 0 && <div className="empty-state">No customer records yet</div>}</div>}
+  {active === 'Customer Reviews' && <ReviewManager token={token} />}
   {active === 'Homepage Management' && <HomepageManager active={active} token={token} />}
   {active === 'Website Settings' && <WebsiteSettings token={token} />}
       </section>
       {formOpen && <ProductForm product={editing} brands={brands} categories={categories} token={token} onClose={() => setFormOpen(false)} onSaved={async () => { setFormOpen(false); await load(); }} />}
+      {orderEditing && <OrderEditor order={orderEditing} token={token} onClose={() => setOrderEditing(null)} onSaved={(updatedOrder) => { setOrders((current) => current.map((item) => item._id === updatedOrder._id ? updatedOrder : item)); setOrderEditing(null); }} />}
     </div>
   );
+}
+
+function OrderEditor({ order, token, onClose, onSaved }) {
+  const [form, setForm] = useState({
+    customer: order.customer || '',
+    email: order.email || '',
+    phone: order.phone || '',
+    status: order.status || 'Processing',
+    shippingAddress: {
+      firstName: order.shippingAddress?.firstName || '',
+      lastName: order.shippingAddress?.lastName || '',
+      company: order.shippingAddress?.company || '',
+      address: order.shippingAddress?.address || '',
+      apartment: order.shippingAddress?.apartment || '',
+      city: order.shippingAddress?.city || '',
+      state: order.shippingAddress?.state || '',
+      zip: order.shippingAddress?.zip || '',
+      country: order.shippingAddress?.country || '',
+    },
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  function updateAddress(field, value) {
+    setForm((current) => ({ ...current, shippingAddress: { ...current.shippingAddress, [field]: value } }));
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const updatedOrder = await api(`/api/admin/orders/${order._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      }, token);
+      onSaved(updatedOrder);
+    } catch (saveError) {
+      setError(saveError.message || 'Could not save order changes.');
+      setSaving(false);
+    }
+  }
+
+  return <div className="modal-backdrop order-editor-backdrop"><form className="simple-modal order-editor" onSubmit={save} role="dialog" aria-modal="true" aria-labelledby="order-editor-title">
+    <div className="modal-head"><div><h2 id="order-editor-title">Edit order #{String(order._id).slice(-8).toUpperCase()}</h2></div><button type="button" aria-label="Close" onClick={onClose}><X /></button></div>
+    <div className="form-grid order-editor-fields">
+      <label className="order-editor-wide">Customer name<input required value={form.customer} onChange={(event) => setForm({ ...form, customer: event.target.value })} /></label>
+      <label>Email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
+      <label>Phone<input type="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></label>
+      <label>Status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></label>
+      <span className="order-editor-section-title">Shipping address</span>
+      <label>First name<input value={form.shippingAddress.firstName} onChange={(event) => updateAddress('firstName', event.target.value)} /></label>
+      <label>Last name<input value={form.shippingAddress.lastName} onChange={(event) => updateAddress('lastName', event.target.value)} /></label>
+      <label className="order-editor-wide">Company<input value={form.shippingAddress.company} onChange={(event) => updateAddress('company', event.target.value)} /></label>
+      <label className="order-editor-wide">Address<input value={form.shippingAddress.address} onChange={(event) => updateAddress('address', event.target.value)} /></label>
+      <label className="order-editor-wide">Apartment / suite<input value={form.shippingAddress.apartment} onChange={(event) => updateAddress('apartment', event.target.value)} /></label>
+      <label>City<input value={form.shippingAddress.city} onChange={(event) => updateAddress('city', event.target.value)} /></label>
+      <label>State / region<input value={form.shippingAddress.state} onChange={(event) => updateAddress('state', event.target.value)} /></label>
+      <label>ZIP / postal code<input value={form.shippingAddress.zip} onChange={(event) => updateAddress('zip', event.target.value)} /></label>
+      <label>Country<input value={form.shippingAddress.country} onChange={(event) => updateAddress('country', event.target.value)} /></label>
+    </div>
+    <section className="order-readonly-summary"><strong>Items and payment (read only)</strong>{order.items?.length ? <ul>{order.items.map((item, index) => <li key={`${item.product || item.name}-${index}`}>{item.name || 'Item'} × {item.quantity} — ${Number(item.price || 0).toFixed(2)} each</li>)}</ul> : <p>No order items saved.</p>}<p>Total: ${Number(order.total || 0).toFixed(2)} · Payment: {order.paymentMethod || 'manual'}</p></section>
+    {error && <p className="order-chat-error order-editor-error" role="alert">{error}</p>}
+    <div className="modal-actions"><button type="button" onClick={onClose}>CANCEL</button><button type="submit" disabled={saving}>{saving ? 'SAVING…' : 'SAVE CHANGES'}</button></div>
+  </form></div>;
 }
 
 function DollarIcon(){ return <span>$</span>; }
@@ -376,12 +460,13 @@ function LegacyHomepageManager({ active, token }) {
 
 function HomepageManager({ active, token }) {
   const defaults=['hero','categories','newArrivals','featured','bowlingShoes','bowlingBags','brands','accessories','bestSellers','promotions'].map((key,index)=>({key,title:'',subtitle:'',enabled:true,sortOrder:index,buttonText:'',buttonUrl:'',imageUrl:'',imageKey:''}));
+  defaults.push({key:'aboutUs',title:'ABOUT US',subtitle:'OUR STORY',content:DEFAULT_ABOUT_CONTENT,enabled:true,sortOrder:defaults.length,buttonText:'',buttonUrl:'',imageUrl:'',imageKey:''});
   const [sections,setSections]=useState(defaults); const [files,setFiles]=useState({}); const [saved,setSaved]=useState(false);
-  useEffect(()=>{fetch(apiUrl('/api/admin/homepage'),{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.ok?r.json():null).then(data=>{if(data?.sections?.length)setSections(data.sections.sort((a,b)=>a.sortOrder-b.sortOrder));}).catch(()=>{});},[token]);
+  useEffect(()=>{fetch(apiUrl('/api/admin/homepage'),{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.ok?r.json():null).then(data=>{if(data?.sections?.length){const loaded=data.sections.map((section)=>section.key==='aboutUs'?{...defaults.find((item)=>item.key==='aboutUs'),...section,content:section.content??DEFAULT_ABOUT_CONTENT}:section);if(!loaded.some((section)=>section.key==='aboutUs'))loaded.push(defaults.find((section)=>section.key==='aboutUs'));setSections(loaded.sort((a,b)=>(a.sortOrder??0)-(b.sortOrder??0)));}}).catch(()=>{});},[token]);
   function update(key,field,value){setSections((current)=>current.map((item)=>item.key===key?{...item,[field]:value}:item));}
   function move(index,direction){setSections((current)=>{const copy=[...current];const target=index+direction;if(target<0||target>=copy.length)return copy;[copy[index],copy[target]]=[copy[target],copy[index]];return copy.map((item,position)=>({...item,sortOrder:position}));});}
   async function save(){const body=new FormData();body.append('sections',JSON.stringify(sections));Object.entries(files).forEach(([key,file])=>body.append(key,file));await api('/api/admin/homepage',{method:'PUT',body},token);setSaved(true);setTimeout(()=>setSaved(false),2000);}
-  return <div className="homepage-manager"><div className="section-list">{sections.map((section,index)=><article key={section.key}><div className="homepage-order"><button type="button" onClick={()=>move(index,-1)}>‹</button><strong>{index+1}</strong><button type="button" onClick={()=>move(index,1)}>›</button></div><div className="homepage-fields"><strong>{section.key}</strong><input placeholder="Section title" value={section.title||''} onChange={(e)=>update(section.key,'title',e.target.value)}/><input placeholder="Subtitle" value={section.subtitle||''} onChange={(e)=>update(section.key,'subtitle',e.target.value)}/><input placeholder="Button text" value={section.buttonText||''} onChange={(e)=>update(section.key,'buttonText',e.target.value)}/><input placeholder="Button URL or hash" value={section.buttonUrl||''} onChange={(e)=>update(section.key,'buttonUrl',e.target.value)}/>{section.key==='hero'&&<label className="homepage-upload">Banner image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e)=>setFiles((current)=>({...current,[section.key]:e.target.files[0]}))}/></label>}</div><label className="switch"><input type="checkbox" checked={section.enabled} onChange={(e)=>update(section.key,'enabled',e.target.checked)}/><span/></label></article>)}</div><button className="primary-button" onClick={save}>{saved?'SAVED':'SAVE HOMEPAGE'}</button></div>;
+  return <div className="homepage-manager"><div className="section-list">{sections.map((section,index)=><article key={section.key}><div className="homepage-order"><button type="button" onClick={()=>move(index,-1)}>‹</button><strong>{index+1}</strong><button type="button" onClick={()=>move(index,1)}>›</button></div><div className="homepage-fields"><strong>{section.key}</strong><input placeholder="Section title" value={section.title||''} onChange={(e)=>update(section.key,'title',e.target.value)}/><input placeholder="Subtitle" value={section.subtitle||''} onChange={(e)=>update(section.key,'subtitle',e.target.value)}/><input placeholder="Button text" value={section.buttonText||''} onChange={(e)=>update(section.key,'buttonText',e.target.value)}/><input placeholder="Button URL or hash" value={section.buttonUrl||''} onChange={(e)=>update(section.key,'buttonUrl',e.target.value)}/>{section.key==='aboutUs'&&<label className="homepage-content-field">About Us text<textarea rows="7" placeholder="Add your About Us text. Separate paragraphs with a blank line." value={section.content??''} onChange={(e)=>update(section.key,'content',e.target.value)}/></label>}{section.key==='hero'&&<label className="homepage-upload">Banner image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e)=>setFiles((current)=>({...current,[section.key]:e.target.files[0]}))}/></label>}</div><label className="switch"><input type="checkbox" checked={section.enabled} onChange={(e)=>update(section.key,'enabled',e.target.checked)}/><span/></label></article>)}</div><button className="primary-button" onClick={save}>{saved?'SAVED':'SAVE HOMEPAGE'}</button></div>;
 }
 
 function WebsiteSettings({ token }) {
@@ -391,6 +476,79 @@ function WebsiteSettings({ token }) {
   async function save(event){event.preventDefault();await api('/api/admin/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)},token);setSaved(true);setTimeout(()=>setSaved(false),2000);}
   const fields=[['storeName','Store name'],['phone','Phone'],['email','Email'],['address','Contact address'],['currency','Currency'],['announcement','Announcement'],['footerText','Footer text'],['facebookUrl','Facebook URL'],['instagramUrl','Instagram URL'],['youtubeUrl','YouTube URL']];
   return <form className="settings-panel" onSubmit={save}>{fields.map(([key,label])=><label key={key}>{label}{key==='announcement'||key==='footerText'||key==='address'?<textarea rows="3" value={form[key]||''} onChange={(e)=>setForm({...form,[key]:e.target.value})}/>:<input type={key==='phone'?'tel':key==='email'?'email':'text'} value={form[key]||''} onChange={(e)=>setForm({...form,[key]:e.target.value})}/>}</label>)}<button className="primary-button" type="submit">{saved?'SAVED':'SAVE WEBSITE SETTINGS'}</button></form>;
+}
+
+function ReviewManager({ token }) {
+  const [reviews, setReviews] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api('/api/admin/reviews', {}, token).then(setReviews).catch((requestError) => setError(requestError.message));
+  }, [token]);
+
+  function openEditor(review = null) {
+    setError('');
+    setEditing(review
+      ? { ...review, active: review.active !== false, sortOrder: Number(review.sortOrder || 0) }
+      : { clientName: '', text: '', active: true, sortOrder: reviews.length });
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    const payload = {
+      clientName: editing.clientName,
+      text: editing.text,
+      active: editing.active,
+      sortOrder: Number(editing.sortOrder),
+    };
+    try {
+      const saved = await api(`/api/admin/reviews${editing._id ? `/${editing._id}` : ''}`, {
+        method: editing._id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, token);
+      setReviews((current) => editing._id
+        ? current.map((review) => review._id === saved._id ? saved : review)
+        : [saved, ...current]);
+      setEditing(null);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(review) {
+    if (!window.confirm(`Delete the review from ${review.clientName}?`)) return;
+    setError('');
+    try {
+      await api(`/api/admin/reviews/${review._id}`, { method: 'DELETE' }, token);
+      setReviews((current) => current.filter((item) => item._id !== review._id));
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  }
+
+  return <>
+    <div className="table-toolbar"><div><h2>Customer reviews</h2><p>Reviews display with the client’s name in the storefront banner.</p></div><button className="primary-button" onClick={() => openEditor()}><Plus /> ADD REVIEW</button></div>
+    {error && <p className="order-chat-error" role="alert">{error}</p>}
+    <div className="admin-table"><table><thead><tr><th>Client</th><th>Review</th><th>Status</th><th>Order</th><th>Actions</th></tr></thead><tbody>
+      {reviews.map((review) => <tr key={review._id}><td><strong>{review.clientName}</strong></td><td>{review.text}</td><td><span className={`status-pill ${review.active ? 'published' : ''}`}>{review.active ? 'Active' : 'Hidden'}</span></td><td>{review.sortOrder || 0}</td><td><div className="row-actions"><button type="button" title="Edit review" aria-label="Edit review" onClick={() => openEditor(review)}><Edit3 /></button><button type="button" title="Delete review" aria-label="Delete review" onClick={() => remove(review)}><Trash2 /></button></div></td></tr>)}
+    </tbody></table>{reviews.length === 0 && <div className="empty-state">No customer reviews yet</div>}</div>
+    {editing && <div className="modal-backdrop"><form className="simple-modal review-editor" onSubmit={save}>
+      <div className="modal-head"><h2>{editing._id ? 'Edit review' : 'Add customer review'}</h2><button type="button" aria-label="Close" onClick={() => setEditing(null)}><X /></button></div>
+      <label>Client name<input required maxLength="100" value={editing.clientName} onChange={(event) => setEditing((current) => ({ ...current, clientName: event.target.value }))} /></label>
+      <label>Review text<textarea required maxLength="2000" rows="5" value={editing.text} onChange={(event) => setEditing((current) => ({ ...current, text: event.target.value }))} /></label>
+      <label>Display order<input type="number" min="0" step="1" value={editing.sortOrder} onChange={(event) => setEditing((current) => ({ ...current, sortOrder: event.target.value }))} /></label>
+      <div className="toggle-grid"><label><input type="checkbox" checked={editing.active} onChange={(event) => setEditing((current) => ({ ...current, active: event.target.checked }))} /> Show on storefront</label></div>
+      {error && <div className="form-error" role="alert">{error}</div>}
+      <div className="modal-actions"><button type="button" onClick={() => setEditing(null)}>CANCEL</button><button type="submit" disabled={saving}>{saving ? 'SAVING...' : 'SAVE REVIEW'}</button></div>
+    </form></div>}
+  </>;
 }
 
 function AnalyticsPanel({ stats, systemStatus }) {

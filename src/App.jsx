@@ -3,10 +3,12 @@ import Storefront, { ProductCard, QuickBuyBar, ProductInfoModal, HelpPage, isBow
 import Admin from './components/Admin.jsx';
 import Checkout from './components/Checkout.jsx';
 import { apiUrl } from './api.js';
+import { sortProductsByPrice } from './priceSort.js';
 
 function CollectionPage({ path, setCart, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onQuickBuy, onClearQuickBuy }) {
   const [products, setProducts] = useState([]);
   const [visibleCount, setVisibleCount] = useState(10);
+  const [priceSort, setPriceSort] = useState('default');
   const [loading, setLoading] = useState(true);
   const [infoProductId, setInfoProductId] = useState('');
   useEffect(() => {
@@ -21,7 +23,22 @@ function CollectionPage({ path, setCart, quickBuySelection, onQuickBuyToggle, on
     } else if (path === '#new-arrivals') query = 'newArrival=true';
     fetch(apiUrl(`/api/catalog${query ? `?${query}` : ''}`)).then((response) => response.ok ? response.json() : []).then(setProducts).finally(() => setLoading(false));
   }, [path]);
-  return <><main className="collection-page"><button className="back-button" onClick={() => { location.hash = ''; }}>← Back to store</button><h1>{path === '#new-arrivals' ? 'New Arrivals' : decodeURIComponent(path.split('/').pop())}</h1>{loading ? <p>Loading products...</p> : products.length ? <><div className="product-grid collection-grid">{products.slice(0, visibleCount).map((product) => <ProductCard key={product._id} product={product} add={() => setCart((value) => value + 1)} quickBuyItem={quickBuySelection[product._id]} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(item) => setInfoProductId(item._id)} />)}</div>{visibleCount < products.length && <button type="button" className="catalog-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 10, products.length))}>SHOW MORE</button>}</> : <div className="empty-state">No published products found.</div>}</main><QuickBuyBar selection={quickBuySelection} onBuy={onQuickBuy} onClear={onClearQuickBuy} />{infoProductId && <ProductInfoModal productId={infoProductId} onClose={() => setInfoProductId('')} />}</>;
+  const sortedProducts = sortProductsByPrice(products, priceSort);
+  return <>
+    <main className="collection-page">
+      <button className="back-button" onClick={() => { location.hash = ''; }}>← Back to store</button>
+      <div className="collection-heading">
+        <h1>{path === '#new-arrivals' ? 'New Arrivals' : decodeURIComponent(path.split('/').pop())}</h1>
+        {!loading && products.length > 0 && <label className="catalog-price-sort">Sort by<select aria-label="Sort products by price" value={priceSort} onChange={(event) => setPriceSort(event.target.value)}><option value="default">Default order</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select></label>}
+      </div>
+      {loading ? <p>Loading products...</p> : products.length ? <>
+        <div className="product-grid collection-grid">{sortedProducts.slice(0, visibleCount).map((product) => <ProductCard key={product._id} product={product} add={() => setCart((value) => value + 1)} quickBuyItem={quickBuySelection[product._id]} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(item) => setInfoProductId(item._id)} />)}</div>
+        {visibleCount < sortedProducts.length && <button type="button" className="catalog-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 10, sortedProducts.length))}>SHOW MORE</button>}
+      </> : <div className="empty-state">No published products found.</div>}
+    </main>
+    <QuickBuyBar selection={quickBuySelection} onBuy={onQuickBuy} onClear={onClearQuickBuy} />
+    {infoProductId && <ProductInfoModal productId={infoProductId} onClose={() => setInfoProductId('')} />}
+  </>;
 }
 
 function ProductPage({ id, setCart, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onQuickBuy, onClearQuickBuy }) {

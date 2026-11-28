@@ -318,3 +318,22 @@ footer a:hover{text-decoration:underline}
 .footer-subhead{margin:16px 0 8px;font-size:12px;letter-spacing:.08em}
 .catalog-load-more{display:block;min-height:44px;margin:24px auto 0;padding:0 28px;border:1px solid #111;border-radius:4px;background:#fff;color:#111;font-size:12px;font-weight:800;cursor:pointer}
 .catalog-load-more:hover{background:#111;color:#fff}
+.catalog-price-sort{display:flex;align-items:center;gap:8px;color:#4b5563;font-size:12px;font-weight:700;white-space:nowrap}
+.catalog-price-sort select{min-height:40px;border:1px solid #d1d5db;border-radius:5px;background:#fff;color:#111827;padding:0 10px;font:inherit}
+.collection-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.collection-heading h1{margin:0 0 24px}
+@media(max-width:600px){.catalog-price-sort{font-size:10px}.catalog-price-sort select{min-height:38px;padding:0 7px}.collection-heading{align-items:flex-start;flex-direction:column;gap:0}.collection-heading h1{font-size:40px!important;margin-bottom:12px}}
+.about-section-copy{max-width:820px;margin:0 auto;color:#374151;font-size:16px;line-height:1.8;white-space:pre-line}
+.footer-about-link{display:inline-block}
+@media(max-width:700px){.about-section-copy{font-size:14px;line-height:1.7}}
+.bowling-nav-menu .menu-subcategory{display:none}
+@media(max-width:900px){.bowling-nav-menu.open .menu-subcategory{display:block!important;padding-left:32px!important;font-size:11px!important;color:#4b5563!important}}
+.review-marquee{height:38px;overflow:hidden;background:#1762c0;color:#fff}
+.review-marquee-track{display:flex;width:max-content;height:100%;animation:review-marquee-left-to-right 36s linear infinite}
+.review-marquee-group{display:flex;align-items:center;justify-content:space-around;gap:38px;min-width:100vw;width:max-content;padding:0 24px;box-sizing:border-box}
+.review-marquee-item{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:12px}
+.review-marquee-item strong{font-size:11px;color:#dbeafe}
+.review-marquee:hover .review-marquee-track,.review-marquee:focus-within .review-marquee-track{animation-play-state:paused}
+@keyframes review-marquee-left-to-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(max-width:600px){.review-marquee{height:34px}.review-marquee-group{gap:24px;padding:0 16px}.review-marquee-item{font-size:10px}.review-marquee-item strong{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.review-marquee{overflow-x:auto}.review-marquee-track{animation:none;transform:none}.review-marquee-group[aria-hidden="true"]{display:none}.review-marquee-group{justify-content:flex-start}}
