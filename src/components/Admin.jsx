@@ -17,7 +17,11 @@ const navigationGroups = [
 
 async function api(path, options = {}, token) {
   const response = await fetch(apiUrl(path), { ...options, headers: { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Request failed');
+  if (!response.ok) {
+    const error = new Error((await response.json().catch(() => ({}))).error || 'Request failed');
+    error.status = response.status;
+    throw error;
+  }
   return response.status === 204 ? null : response.json();
 }
 
@@ -168,6 +172,7 @@ export default function Admin() {
   const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
   const [ordersError, setOrdersError] = useState('');
+  const [dashboardError, setDashboardError] = useState('');
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -190,7 +195,15 @@ export default function Admin() {
         api('/api/admin/categories', {}, token), api('/api/admin/orders', {}, token).catch(() => []), api('/api/admin/customers', {}, token).catch(() => []),
       ]);
       setStats(statsData); setProducts(productsData); setBrands(brandsData); setCategories(categoriesData); setOrders(ordersData); setCustomers(customersData);
-    } catch { sessionStorage.removeItem('bowlerx-admin-token'); setToken(''); }
+      setDashboardError('');
+    } catch (error) {
+      if (error.status === 401) {
+        sessionStorage.removeItem('bowlerx-admin-token');
+        setToken('');
+        return;
+      }
+      setDashboardError(error.message || 'Could not load admin data. Check your connection and try again.');
+    }
   }
   useEffect(() => { load(); }, [token]);
   useEffect(() => {
@@ -208,7 +221,12 @@ export default function Admin() {
           setOrdersError('');
         }
       } catch (error) {
-        if (active) setOrdersError(error.message);
+        if (active && error.status === 401) {
+          sessionStorage.removeItem('bowlerx-admin-token');
+          setToken('');
+        } else if (active) {
+          setOrdersError(error.message);
+        }
       } finally {
         requestPending = false;
       }
@@ -279,6 +297,7 @@ export default function Admin() {
       </aside>
       <section className="admin-main">
         <header><div><span>ADMIN PANEL</span><h1>{active}</h1></div><div className="admin-actions"><button className="wp-add-button" onClick={() => { setEditing(null); setFormOpen(true); }}>Add New</button><div className="avatar">AD</div></div></header>
+        {dashboardError && <p className="order-chat-error" role="alert">{dashboardError} <button type="button" onClick={load}>Try again</button></p>}
 
   {active === 'Dashboard Overview' && <AnalyticsPanel stats={stats} systemStatus={systemStatus} />}
 
