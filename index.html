@@ -24,6 +24,13 @@
         c.src = 'https://www.smartsuppchat.com/loader.js?';
         s.parentNode.insertBefore(c, s);
       })(document);
+      (function () {
+        var updateChatVisibility = function () {
+          window.smartsupp(location.hash === '#admin' ? 'chat:hide' : 'chat:show');
+        };
+        updateChatVisibility();
+        window.addEventListener('hashchange', updateChatVisibility);
+      })();
     </script>
   </body>
 </html>
