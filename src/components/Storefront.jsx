@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, ShoppingCart, Menu, X, ChevronRight, ChevronLeft, Star, Truck, ShieldCheck, Phone, Mail, MapPin } from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, ChevronRight, ChevronLeft, Star, Truck, ShieldCheck, Phone, Mail, MapPin, UserRound } from 'lucide-react';
 import SiteLogo from './SiteLogo.jsx';
 import '../contact.css';
 import { apiUrl } from '../api.js';
@@ -18,7 +18,7 @@ export function productWeightOptions(product) {
   return isBowlingBall(product) ? bowlingBallWeights : product.weightOptions || [];
 }
 
-function Header({ cart, onSearch, search, categories = [], reviews = [] }) {
+function Header({ cart, onSearch, search, categories = [] }) {
   const [open, setOpen] = useState(false);
   const rootCategories = categories.filter((category) => !category.parent);
   const menuCategories = rootCategories.length
@@ -33,7 +33,6 @@ function Header({ cart, onSearch, search, categories = [], reviews = [] }) {
   };
 
   return <div className="site-header-sticky">
-    <ReviewMarquee reviews={reviews} />
     <header className="bowling-nav">
       <button className="brand" onClick={() => { location.hash = ''; }}><SiteLogo className="header-logo" /></button>
       <button className="menu-trigger" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}<span>MENU</span></button>
@@ -56,17 +55,26 @@ function Header({ cart, onSearch, search, categories = [], reviews = [] }) {
   </div>;
 }
 
-function ReviewMarquee({ reviews }) {
-  if (!reviews.length) return null;
-  return <div className="review-marquee" role="region" aria-label="Customer reviews">
-    <div className="review-marquee-track">
-      {[0, 1].map((copy) => <div className="review-marquee-group" key={copy} aria-hidden={copy === 1}>
-        {reviews.map((review) => <div className="review-marquee-item" key={`${review._id || review.clientName}-${copy}`}>
-          <span>“{review.text}”</span><strong>— {review.clientName}</strong>
-        </div>)}
-      </div>)}
-    </div>
-  </div>;
+function CustomerReviews({ reviews }) {
+  return <section id="customer-reviews" className="catalog customer-reviews">
+    <div className="section-title"><div><span>FROM OUR CUSTOMERS</span><h2>Customer Reviews</h2></div></div>
+    {reviews.length ? <div className="customer-review-grid">
+      {reviews.map((review) => {
+        const avatarStyle = ['male', 'female'].includes(review.avatarStyle) ? review.avatarStyle : 'neutral';
+        const rating = Math.max(1, Math.min(5, Number(review.rating) || 5));
+        return <article className="customer-review-card" key={review._id || `${review.clientName}-${review.text}`}>
+          <div className="customer-review-person">
+            <span className={`customer-review-avatar avatar-${avatarStyle}`} aria-hidden="true"><UserRound /></span>
+            <div><h3>{review.clientName}</h3><span>Customer</span></div>
+          </div>
+          <div className="customer-review-stars" role="img" aria-label={`${rating} out of 5 stars`}>
+            {Array.from({ length: 5 }, (_, index) => <Star key={index} fill={index < rating ? 'currentColor' : 'none'} />)}
+          </div>
+          <p>{review.text}</p>
+        </article>;
+      })}
+    </div> : <p className="customer-reviews-empty">Customer reviews will appear here.</p>}
+  </section>;
 }
 
 export function ProductCard({ product, add, sale, quickBuyItem, onQuickBuyToggle, onQuickBuyWeightChange, onMoreInfo }) {
@@ -251,7 +259,7 @@ export default function Storefront({ setCart, cartCount, quickBuySelection, onQu
   ];
   const heroEnabled = homeSection('hero')?.enabled !== false;
 
-  return <><Header cart={cartCount} onSearch={setSearch} search={search} categories={data.categories} reviews={reviews} /><main>
+  return <><Header cart={cartCount} onSearch={setSearch} search={search} categories={data.categories} /><main>
     {heroEnabled && <section className="hero"><div className="hero-copy"><span>NEW SEASON COLLECTION</span><h1>{slides[slide].title}</h1><p>{slides[slide].subtitle}</p><button onClick={() => { if (slides[slide].buttonUrl) location.hash = slides[slide].buttonUrl; }}>{slides[slide].buttonText || 'SHOP NOW'} <ChevronRight/></button></div>{slides[slide].imageUrl ? <div className="hero-orbit"><img className="hero-banner-image" src={slides[slide].imageUrl} alt={slides[slide].title}/></div> : <div className="hero-orbit"><div className="giant-ball"><div className="ball-holes"><i/><i/><i/></div></div></div>}<button className="slider prev" onClick={() => setSlide(slide ? 0 : 1)}><ChevronLeft/></button><button className="slider next" onClick={() => setSlide(slide ? 0 : 1)}><ChevronRight/></button></section>}
     <section className="trust"><span><Truck/> FAST, INSURED SHIPPING</span><span><ShieldCheck/> 100% FACTORY FIRST QUALITY</span><span><Star/> PBA & PWBA TRUSTED</span></section>
     {search && <CatalogSection title="Search results" eyebrow="STORE SEARCH" products={searchResults} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} showPriceSort />}
@@ -266,6 +274,7 @@ export default function Storefront({ setCart, cartCount, quickBuySelection, onQu
     {homeSection('bowlingShoes')?.enabled !== false && <CatalogSection title={homeSection('bowlingShoes')?.title || 'BOWLING SHOES'} eyebrow={homeSection('bowlingShoes')?.subtitle || 'FOOTWEAR'} products={data.shoes} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
     {homeSection('bowlingBags')?.enabled !== false && <CatalogSection title={homeSection('bowlingBags')?.title || 'BOWLING BAGS'} eyebrow={homeSection('bowlingBags')?.subtitle || 'GEAR STORAGE'} products={data.bags} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={onQuickBuyToggle} onQuickBuyWeightChange={onQuickBuyWeightChange} onMoreInfo={(product) => setInfoProductId(product._id)} />}
     {homeSection('aboutUs')?.enabled !== false && <section id="about-us" className="catalog about-section"><div className="section-title"><div><span>{homeSection('aboutUs')?.subtitle || 'OUR STORY'}</span><h2>{homeSection('aboutUs')?.title || 'ABOUT US'}</h2></div></div><p className="about-section-copy">{homeSection('aboutUs')?.content ?? DEFAULT_ABOUT_CONTENT}</p></section>}
+    <CustomerReviews reviews={reviews} />
   </main><Footer settings={settings} /><QuickBuyBar selection={quickBuySelection} onBuy={onQuickBuy} onClear={onClearQuickBuy} />{infoProductId && <ProductInfoModal productId={infoProductId} onClose={() => setInfoProductId('')} />}</>;
 }
 
