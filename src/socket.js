@@ -2,7 +2,7 @@ import { io } from 'socket.io-client';
 import { apiUrl } from './api.js';
 
 const socketUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
-  || (import.meta.env.DEV ? '' : 'https://bowlersguide-backend-1.onrender.com');
+  || (import.meta.env.DEV ? '' : 'https://bowlersguide-backend-2.onrender.com');
 
 export function getSocketBaseUrl() {
   // apiUrl('/') would append slash; derive origin/base from configured API
