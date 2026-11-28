@@ -108,7 +108,6 @@ function CustomerReviews({ reviews }) {
         <label>Your name<input required maxLength="100" value={form.clientName} onChange={(event) => setForm((current) => ({ ...current, clientName: event.target.value }))} /></label>
         <label>Rating<select required value={form.rating} onChange={(event) => setForm((current) => ({ ...current, rating: Number(event.target.value) }))}>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}</select></label>
         <label className="customer-review-message">Your review<textarea required maxLength="2000" rows="5" value={form.text} onChange={(event) => setForm((current) => ({ ...current, text: event.target.value }))} /></label>
-        <label className="customer-review-consent"><input required type="checkbox" /> I understand my name and review may be published after approval.</label>
         {error && <p className="customer-review-feedback error" role="alert">{error}</p>}
         {success && <p className="customer-review-feedback success" role="status">{success}</p>}
         <button type="submit" disabled={submitting}>{submitting ? 'SUBMITTING...' : 'SUBMIT REVIEW'}</button>
