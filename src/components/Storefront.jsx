@@ -56,6 +56,33 @@ function Header({ cart, onSearch, search, categories = [] }) {
 }
 
 function CustomerReviews({ reviews }) {
+  const [form, setForm] = useState({ clientName: '', rating: 5, text: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  async function submitReview(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError('');
+    setSuccess('');
+    try {
+      const response = await fetch(apiUrl('/api/public/reviews'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Unable to submit your review.');
+      setForm({ clientName: '', rating: 5, text: '' });
+      setSuccess(result.message || 'Thank you. Your review was submitted for approval.');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return <section id="customer-reviews" className="catalog customer-reviews">
     <div className="section-title"><div><span>FROM OUR CUSTOMERS</span><h2>Customer Reviews</h2></div></div>
     {reviews.length ? <div className="customer-review-grid">
@@ -74,6 +101,19 @@ function CustomerReviews({ reviews }) {
         </article>;
       })}
     </div> : <p className="customer-reviews-empty">Customer reviews will appear here.</p>}
+    <div className="customer-review-form-wrap">
+      <h3>Write a review</h3>
+      <p>Your review will be checked by our team before it appears on the storefront.</p>
+      <form className="customer-review-form" onSubmit={submitReview}>
+        <label>Your name<input required maxLength="100" value={form.clientName} onChange={(event) => setForm((current) => ({ ...current, clientName: event.target.value }))} /></label>
+        <label>Rating<select required value={form.rating} onChange={(event) => setForm((current) => ({ ...current, rating: Number(event.target.value) }))}>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}</select></label>
+        <label className="customer-review-message">Your review<textarea required maxLength="2000" rows="5" value={form.text} onChange={(event) => setForm((current) => ({ ...current, text: event.target.value }))} /></label>
+        <label className="customer-review-consent"><input required type="checkbox" /> I understand my name and review may be published after approval.</label>
+        {error && <p className="customer-review-feedback error" role="alert">{error}</p>}
+        {success && <p className="customer-review-feedback success" role="status">{success}</p>}
+        <button type="submit" disabled={submitting}>{submitting ? 'SUBMITTING...' : 'SUBMIT REVIEW'}</button>
+      </form>
+    </div>
   </section>;
 }
 

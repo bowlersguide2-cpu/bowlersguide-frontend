@@ -539,7 +539,7 @@ function ReviewManager({ token }) {
     <div className="table-toolbar"><div><h2>Customer reviews</h2><p>Active reviews display in the storefront review section.</p></div><button className="primary-button" onClick={() => openEditor()}><Plus /> ADD REVIEW</button></div>
     {error && <p className="order-chat-error" role="alert">{error}</p>}
     <div className="admin-table"><table><thead><tr><th>Client</th><th>Rating</th><th>Profile</th><th>Review</th><th>Status</th><th>Order</th><th>Actions</th></tr></thead><tbody>
-      {reviews.map((review) => <tr key={review._id}><td><strong>{review.clientName}</strong></td><td>{Number(review.rating || 5)} / 5</td><td>{review.avatarStyle || 'neutral'}</td><td>{review.text}</td><td><span className={`status-pill ${review.active ? 'published' : ''}`}>{review.active ? 'Active' : 'Hidden'}</span></td><td>{review.sortOrder || 0}</td><td><div className="row-actions"><button type="button" title="Edit review" aria-label="Edit review" onClick={() => openEditor(review)}><Edit3 /></button><button type="button" title="Delete review" aria-label="Delete review" onClick={() => remove(review)}><Trash2 /></button></div></td></tr>)}
+      {reviews.map((review) => <tr key={review._id}><td><strong>{review.clientName}</strong></td><td>{Number(review.rating || 5)} / 5</td><td>{review.avatarStyle || 'neutral'}</td><td>{review.text}</td><td><span className={`status-pill ${review.active ? 'published' : ''}`}>{review.active ? 'Published' : 'Pending approval'}</span></td><td>{review.sortOrder || 0}</td><td><div className="row-actions"><button type="button" title="Edit review" aria-label="Edit review" onClick={() => openEditor(review)}><Edit3 /></button><button type="button" title="Delete review" aria-label="Delete review" onClick={() => remove(review)}><Trash2 /></button></div></td></tr>)}
     </tbody></table>{reviews.length === 0 && <div className="empty-state">No customer reviews yet</div>}</div>
     {editing && <div className="modal-backdrop"><form className="simple-modal review-editor" onSubmit={save}>
       <div className="modal-head"><h2>{editing._id ? 'Edit review' : 'Add customer review'}</h2><button type="button" aria-label="Close" onClick={() => setEditing(null)}><X /></button></div>
@@ -548,9 +548,9 @@ function ReviewManager({ token }) {
       <label>Star rating<select required value={editing.rating} onChange={(event) => setEditing((current) => ({ ...current, rating: Number(event.target.value) }))}>{[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}</select></label>
       <label>Profile icon<select value={editing.avatarStyle} onChange={(event) => setEditing((current) => ({ ...current, avatarStyle: event.target.value }))}><option value="neutral">Neutral</option><option value="male">Male profile</option><option value="female">Female profile</option></select></label>
       <label>Display order<input type="number" min="0" step="1" value={editing.sortOrder} onChange={(event) => setEditing((current) => ({ ...current, sortOrder: event.target.value }))} /></label>
-      <div className="toggle-grid"><label><input type="checkbox" checked={editing.active} onChange={(event) => setEditing((current) => ({ ...current, active: event.target.checked }))} /> Show on storefront</label></div>
+      <div className="toggle-grid"><label><input type="checkbox" checked={editing.active} onChange={(event) => setEditing((current) => ({ ...current, active: event.target.checked }))} /> Publish on storefront</label></div>
       {error && <div className="form-error" role="alert">{error}</div>}
-      <div className="modal-actions"><button type="button" onClick={() => setEditing(null)}>CANCEL</button><button type="submit" disabled={saving}>{saving ? 'SAVING...' : 'SAVE REVIEW'}</button></div>
+      <div className="modal-actions"><button type="button" onClick={() => setEditing(null)}>CANCEL</button><button type="submit" disabled={saving}>{saving ? 'SAVING...' : editing.active ? 'SAVE & PUBLISH' : 'SAVE AS PENDING'}</button></div>
     </form></div>}
   </>;
 }
