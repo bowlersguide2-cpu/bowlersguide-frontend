@@ -19,7 +19,7 @@ const navigationGroups = [
 async function api(path, options = {}, token) {
   const response = await fetch(apiUrl(path), { ...options, headers: { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   if (!response.ok) {
-    const error = new Error((await response.json().catch(() => ({}))).error || 'Request failed');
+    const error = new Error((await response.json().catch(() => ({}))).error || `Request failed (${response.status})`);
     error.status = response.status;
     throw error;
   }
@@ -89,7 +89,20 @@ function ProductForm({ product, brands, categories, token, onSaved, onClose }) {
   const set = (key,value) => setData((current)=>({...current,[key]:value}));
 
   function chooseFiles(event) {
-    setNewFiles([...event.target.files].slice(0, Math.max(0,12-existingImages.length)));
+    const selected = [...event.target.files];
+    const remaining = Math.max(0, 12 - existingImages.length);
+    if (selected.some((file) => file.size > 5 * 1024 * 1024)) {
+      setError('Each image must be 5 MB or smaller. Remove larger files and try again.');
+      event.target.value = '';
+      return;
+    }
+    if (selected.length > remaining) {
+      setError(`You can add up to ${remaining} more image${remaining === 1 ? '' : 's'} to this product.`);
+      event.target.value = '';
+      return;
+    }
+    setError('');
+    setNewFiles(selected);
   }
   function moveImage(index,direction) {
     setExistingImages((current)=>{
@@ -101,7 +114,12 @@ function ProductForm({ product, brands, categories, token, onSaved, onClose }) {
   }
 
   async function submit(event) {
-    event.preventDefault(); setSaving(true); setError('');
+    event.preventDefault();
+    if (newFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      setError('Each image must be 5 MB or smaller. Remove larger files and try again.');
+      return;
+    }
+    setSaving(true); setError('');
     const body=new FormData();
     Object.entries(data).forEach(([key,value])=>{
       if(['images','_id','createdAt','updatedAt','__v','brandName','categoryName','subcategoryName','imageUrl','imageKey'].includes(key)) return;
