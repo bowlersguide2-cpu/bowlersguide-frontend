@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { ChevronRight, ShoppingCart, Trash2, Truck, ShieldCheck, Copy, Check } from 'lucide-react';
 import SiteLogo from './SiteLogo.jsx';
 import { apiUrl } from '../api.js';
+import { buildOrderContactMessage, PAYMENT_METHOD_OPTIONS } from '../paymentMethods.js';
 
 const money = (value) => `$${Number(value || 0).toFixed(2)}`;
 const orderContactPhone = '+12094232303';
@@ -82,15 +83,7 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
       if (isDirectCheckout) setDirectItems(null);
       else { setCartItems([]); setCart(0); }
       setStage('complete');
-      const orderCode = String(order._id || '').slice(-8).toUpperCase();
-      const items = (order.items || []).map((item) => `${item.name} x${item.quantity || 1}`).join(', ');
-      const orderMessage = [
-        'Hello, I placed an order with Bowlers Guide.',
-        `Order code: ${orderCode}`,
-        items && `Items: ${items}`,
-        `Total: ${money(order.total)}`,
-        'Please confirm my order and payment details.',
-      ].filter(Boolean).join('\n');
+      const orderMessage = buildOrderContactMessage(order);
       const whatsappUrl = `https://wa.me/${orderContactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(orderMessage)}`;
       const smsUrl = `sms:${orderContactPhone}?body=${encodeURIComponent(orderMessage)}`;
       contactWindow.location.href = method === 'whatsapp' ? whatsappUrl : smsUrl;
@@ -122,14 +115,7 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
 
   if (stage === 'complete' && complete) {
     const orderCode = String(complete._id || '').slice(-8).toUpperCase();
-    const items = (complete.items || []).map((item) => `${item.name} x${item.quantity || 1}`).join(', ');
-    const orderMessage = [
-      'Hello, I placed an order with Bowlers Guide.',
-      `Order code: ${orderCode}`,
-      items && `Items: ${items}`,
-      `Total: ${money(complete.total)}`,
-      'Please confirm my order and payment details.',
-    ].filter(Boolean).join('\n');
+    const orderMessage = buildOrderContactMessage(complete);
     const whatsappUrl = `https://wa.me/${orderContactPhone.replace(/\D/g, '')}?text=${encodeURIComponent(orderMessage)}`;
     const smsUrl = `sms:${orderContactPhone}?body=${encodeURIComponent(orderMessage)}`;
     const contactName = contactMethod === 'whatsapp' ? 'WhatsApp' : 'Text';
@@ -164,7 +150,7 @@ export default function Checkout({ cartItems, setCartItems, setCart, directItems
         {error && <div className="checkout-error checkout-error-block" role="alert">{error}</div>}
         <div className="checkout-section"><div className="checkout-heading"><span>1</span><h2>Contact information</h2></div><label>Email address<input required type="email" value={form.email} onChange={(e)=>update('email',e.target.value)} placeholder="you@example.com" /></label><label><input type="checkbox" checked={form.saveAddress} onChange={(e)=>update('saveAddress',e.target.checked)} /> Keep me updated about my order</label></div>
         <div className="checkout-section"><div className="checkout-heading"><span>2</span><h2>Shipping address</h2></div><div className="checkout-grid"><label>First name<input required value={form.firstName} onChange={(e)=>update('firstName',e.target.value)} /></label><label>Last name<input required value={form.lastName} onChange={(e)=>update('lastName',e.target.value)} /></label></div><label>Company (optional)<input value={form.company} onChange={(e)=>update('company',e.target.value)} /></label><label>Street address<input required value={form.address} onChange={(e)=>update('address',e.target.value)} placeholder="Street address" /></label><label>Apartment, suite, etc. (optional)<input value={form.apartment} onChange={(e)=>update('apartment',e.target.value)} /></label><div className="checkout-grid"><label>City<input required value={form.city} onChange={(e)=>update('city',e.target.value)} /></label><label>State<input required value={form.state} onChange={(e)=>update('state',e.target.value)} /></label></div><div className="checkout-grid"><label>Country<select value={form.country} onChange={(e)=>update('country',e.target.value)}><option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option><option>Germany</option><option>France</option><option>Italy</option><option>Spain</option><option>Netherlands</option><option>Mexico</option><option>Brazil</option><option>Japan</option><option>South Korea</option><option>India</option><option>Nigeria</option><option>South Africa</option><option>United Arab Emirates</option><option>Saudi Arabia</option><option>New Zealand</option><option>Other</option></select></label><label>Phone number<input required type="tel" value={form.phone} onChange={(e)=>update('phone',e.target.value)} /></label></div></div>
-        <div className="checkout-section"><div className="checkout-heading"><span>3</span><h2>Payment method</h2></div><label>Select payment method<select required value={form.paymentMethod} onChange={(e)=>update('paymentMethod',e.target.value)}><option value="" disabled>Select payment method</option><option value="paypal">PayPal</option><option value="cashapp">Cash App</option><option value="chime">Chime</option><option value="zelle">Zelle</option></select></label><div className="checkout-payment-note"><ShieldCheck/><p><b>Payment is arranged after order confirmation.</b><br/>Our team will contact you using the details above to confirm your order and arrange payment via your selected method.</p></div></div>
+        <div className="checkout-section"><div className="checkout-heading"><span>3</span><h2>Payment method</h2></div><label>Select payment method<select required value={form.paymentMethod} onChange={(e)=>update('paymentMethod',e.target.value)}><option value="" disabled>Select payment method</option>{PAYMENT_METHOD_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><div className="checkout-payment-note"><ShieldCheck/><p><b>Payment is arranged after order confirmation.</b><br/>Our team will contact you using the details above to confirm your order and arrange payment via your selected method.</p></div></div>
         {orderSummary}
         <button className="place-order-button" type="submit" disabled={submitting || !checkoutItems.length}>CONTINUE TO CONTACT</button>
       </div>
