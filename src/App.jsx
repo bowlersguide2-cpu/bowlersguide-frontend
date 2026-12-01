@@ -2,8 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import Storefront, { ProductCard, QuickBuyBar, ProductInfoModal, HelpPage, isBowlingBall, productWeightOptions } from './components/Storefront.jsx';
 import Admin from './components/Admin.jsx';
 import Checkout from './components/Checkout.jsx';
+import TemporaryHostingNotice from './components/TemporaryHostingNotice.jsx';
 import { apiUrl } from './api.js';
 import { sortProductsByPrice } from './priceSort.js';
+
+// Temporary public-homepage switch: set to false to restore the existing storefront at "/".
+// All other hash routes, including #admin, continue to use their existing components.
+const USE_HOSTING_RENEWAL_NOTICE = true;
 
 function CollectionPage({ path, setCart, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onQuickBuy, onClearQuickBuy }) {
   const [products, setProducts] = useState([]);
@@ -141,6 +146,7 @@ export default function App() {
 
     const recordVisit = (path) => {
       if (path === '#admin') return;
+      if (USE_HOSTING_RENEWAL_NOTICE && !path) return;
       fetch(apiUrl('/api/analytics/visit'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,5 +172,6 @@ export default function App() {
   if (hash.startsWith('#product/')) return <ProductPage id={hash.slice(9)} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={toggleQuickBuy} onQuickBuyWeightChange={updateQuickBuyWeight} onQuickBuy={startQuickBuy} onClearQuickBuy={() => setQuickBuySelection({})} />;
   if (hash.startsWith('#brand/') || hash.startsWith('#category/') || hash === '#new-arrivals') return <CollectionPage path={hash} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={toggleQuickBuy} onQuickBuyWeightChange={updateQuickBuyWeight} onQuickBuy={startQuickBuy} onClearQuickBuy={() => setQuickBuySelection({})} />;
   if (hash === '#checkout' || hash === '#cart') return <Checkout cartItems={cartItems} setCartItems={setCartItems} setCart={setCart} directItems={directCheckoutItems} setDirectItems={setDirectCheckoutItems} />;
+  if (!hash && USE_HOSTING_RENEWAL_NOTICE) return <TemporaryHostingNotice />;
   return <Storefront setCart={setCart} cartCount={cart} quickBuySelection={quickBuySelection} onQuickBuyToggle={toggleQuickBuy} onQuickBuyWeightChange={updateQuickBuyWeight} onQuickBuy={startQuickBuy} onClearQuickBuy={() => setQuickBuySelection({})} />;
 }
