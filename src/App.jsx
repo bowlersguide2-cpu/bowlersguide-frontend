@@ -6,8 +6,7 @@ import TemporaryHostingNotice from './components/TemporaryHostingNotice.jsx';
 import { apiUrl } from './api.js';
 import { sortProductsByPrice } from './priceSort.js';
 
-// Temporary public-homepage switch: set to false to restore the existing storefront at "/".
-// All other hash routes, including #admin, continue to use their existing components.
+// Temporary blank-page switch: set to false to restore the storefront at "/" and admin at "#admin".
 const USE_HOSTING_RENEWAL_NOTICE = true;
 
 function CollectionPage({ path, setCart, quickBuySelection, onQuickBuyToggle, onQuickBuyWeightChange, onQuickBuy, onClearQuickBuy }) {
@@ -166,7 +165,7 @@ export default function App() {
     sessionStorage.setItem('bowlerx-cart-count', String(cart));
   }, [cart]);
   if (hash === '#admin') {
-    return <Admin />;
+    return USE_HOSTING_RENEWAL_NOTICE ? <TemporaryHostingNotice /> : <Admin />;
   }
   if (hash.startsWith('#help/')) return <HelpPage topic={hash.slice(6)} />;
   if (hash.startsWith('#product/')) return <ProductPage id={hash.slice(9)} setCart={setCart} quickBuySelection={quickBuySelection} onQuickBuyToggle={toggleQuickBuy} onQuickBuyWeightChange={updateQuickBuyWeight} onQuickBuy={startQuickBuy} onClearQuickBuy={() => setQuickBuySelection({})} />;
